@@ -177,26 +177,31 @@ main {
 .charms {
   display: flex;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   margin-bottom: 18px;
   position: relative;
   padding: 4px 0;
+  container-type: inline-size;
 }
 .charms::before {
   content: '';
   position: absolute;
-  left: 8%; right: 8%; top: 50%;
+  left: 4%; right: 4%; top: 50%;
   border-top: 2px dashed #d8cfc0;
   z-index: 0;
 }
+/* charm size derives from the card's real width (12 charms + 11 gaps),
+   capped at 26px — they can never squash together or hide the string */
 .charm {
-  width: 26px; height: 26px;
+  flex: 0 0 auto;
+  width: min(26px, calc((100cqw - 33px) / 12));
+  aspect-ratio: 1;
   border-radius: 50%;
   background: #eee7da;
   z-index: 1;
   display: grid;
   place-items: center;
-  font-size: 15px;
+  font-size: min(15px, calc((100cqw - 33px) / 21));
   color: transparent;
   transition: background .3s;
 }
