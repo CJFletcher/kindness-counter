@@ -19,9 +19,13 @@ works fully offline)
 - **＋ add a bunch** lets you type a number to add a whole batch at once (e.g. a bag
   of 45 bracelets gets dropped off).
 - **undo** takes one away if someone taps twice.
-- Counts save automatically in the browser (localStorage), so closing the laptop
-  doesn't lose progress. **Use the same browser on the same laptop each session.**
-- *start over from zero* at the bottom resets everything (asks first).
+- **Counts are shared live across every laptop.** All open copies of the page talk to
+  one shared counter (a small Cloudflare Worker, `sync/`) and refresh every few
+  seconds — every laptop sees every tap, and milestone confetti fires everywhere at
+  once. If the wifi drops, taps are saved on that laptop and catch up automatically
+  when it reconnects. (Heads up: there's no login, so anyone with the link can tap.)
+- The little **↺** in the bottom-right corner starts everything over from zero — it
+  asks "are you sure" first, and it resets every laptop, not just yours.
 
 ## Preview mode
 

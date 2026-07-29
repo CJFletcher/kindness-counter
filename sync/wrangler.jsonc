@@ -1,0 +1,12 @@
+{
+  // Fletchers Studio account (NOT ABC) — pinned so this can never deploy elsewhere
+  "account_id": "78c71931cc6cf7e620d7fdbd26d8e4e2",
+  "name": "blessings-sync",
+  "main": "worker.js",
+  "compatibility_date": "2026-07-01",
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [{ "name": "COUNTER", "class_name": "Counter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }]
+}
