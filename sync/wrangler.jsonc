@@ -5,6 +5,14 @@
   "main": "worker.js",
   "compatibility_date": "2026-07-01",
   "observability": { "enabled": true },
+  "workers_dev": true,
+  // serves docs/index.html; API paths fall through to the worker
+  "assets": { "directory": "../docs" },
+  // explicit route outranks the studio site's wildcard route on this zone
+  // (the earlier custom-domain provisioning already created the DNS record)
+  "routes": [
+    { "pattern": "blessings.fletchers.studio/*", "zone_name": "fletchers.studio" }
+  ],
   "durable_objects": {
     "bindings": [{ "name": "COUNTER", "class_name": "Counter" }]
   },

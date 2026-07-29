@@ -3,9 +3,11 @@
 A big, fun progress tracker for a youth service project: **1,200 origami hearts, 1,200
 friendship bracelets, and 1,200 notes of affirmation**.
 
-**Use it here:** https://cjfletcher.github.io/kindness-counter/
-(or download `index.html` and double-click it — everything is in the one file and it
-works fully offline)
+**Use it here:** https://blessings.fletchers.studio/
+(backup link: https://cjfletcher.github.io/kindness-counter/ — same page, same live counts)
+
+It asks for the team password the first time on each laptop — ask your leader for it.
+The password is checked by the server, so counts can only be changed by the team.
 
 ## How it works
 
@@ -16,9 +18,10 @@ works fully offline)
 - One **charm** lights up on the string for every 100 made. Every 100 also fires
   confetti. Hitting 1,200 throws a full confetti party; all three at 1,200 fills the
   screen.
-- **＋ add a bunch** lets you type a number to add a whole batch at once (e.g. a bag
-  of 45 bracelets gets dropped off).
-- **undo** takes one away if someone taps twice.
+- **＋ add a bunch** opens a little window where you type how many just came in (e.g. a
+  bag of 45 bracelets gets dropped off).
+- **undo** reverses the last thing *this laptop* did to that column — if someone just
+  added 500 by mistake, one click takes the 500 back out.
 - **Counts are shared live across every laptop.** All open copies of the page talk to
   one shared counter (a small Cloudflare Worker, `sync/`) and refresh every few
   seconds — every laptop sees every tap, and milestone confetti fires everywhere at

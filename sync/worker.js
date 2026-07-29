@@ -3,7 +3,7 @@ const ZERO = { hearts: 0, bracelets: 0, notes: 0 };
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'content-type',
+  'Access-Control-Allow-Headers': 'content-type,x-pass',
 };
 
 export class Counter {
@@ -42,6 +42,10 @@ export class Counter {
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    // team password: set via `wrangler secret put PASSWORD`, never in the repo
+    if (!env.PASSWORD || req.headers.get('x-pass') !== env.PASSWORD) {
+      return Response.json({ error: 'unauthorized' }, { status: 401, headers: CORS });
+    }
     const stub = env.COUNTER.get(env.COUNTER.idFromName('global'));
     const res = await stub.fetch(req);
     const out = new Response(res.body, res);

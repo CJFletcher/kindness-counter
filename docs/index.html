@@ -300,6 +300,21 @@ footer {
 #sync.ok { color: #7fd6a4; }
 #sync.bad { color: #ffb74d; }
 
+#studio {
+  position: fixed;
+  left: 14px; bottom: 12px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  color: #8d7fb0;
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-decoration: none;
+  z-index: 60;
+}
+#studio:hover { background: rgba(255,255,255,.2); color: #fff; }
+
 #reset {
   position: fixed;
   right: 14px; bottom: 12px;
@@ -314,12 +329,8 @@ footer {
 }
 #reset:hover { background: rgba(255,255,255,.2); color: #fff; }
 
-#resetdlg {
-  position: fixed;
-  right: 14px; bottom: 58px;
-  left: auto; top: auto;
-  margin: 0;
-  width: 252px;
+dialog {
+  margin: auto;
   border: none;
   border-radius: 16px;
   padding: 16px 16px 14px;
@@ -328,10 +339,10 @@ footer {
   font-family: inherit;
   box-shadow: 0 14px 34px rgba(0,0,0,.5);
 }
-#resetdlg::backdrop { background: rgba(28,20,51,.5); }
-#resetdlg small { color: #7a6f8f; }
-#resetdlg .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-#resetdlg button {
+dialog::backdrop { background: rgba(28,20,51,.5); }
+dialog small { color: #7a6f8f; }
+dialog .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+dialog .btns button {
   font: inherit;
   font-size: .9rem;
   padding: 7px 12px;
@@ -339,8 +350,39 @@ footer {
   border-radius: 10px;
   cursor: pointer;
 }
-#resetno { background: #eee7da; color: var(--ink); }
-#resetyes { background: var(--heart-deep); color: #fff; font-weight: 600; }
+.dlg-no { background: #eee7da; color: var(--ink); }
+.dlg-yes { background: var(--heart-deep); color: #fff; font-weight: 600; }
+
+#resetdlg {
+  position: fixed;
+  right: 14px; bottom: 58px;
+  left: auto; top: auto;
+  margin: 0;
+  width: 252px;
+}
+
+#bunchdlg { width: 280px; text-align: center; }
+#bunchnum, #lockpass {
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  width: 130px;
+  margin-top: 12px;
+  padding: 8px;
+  border: 2px solid #d8cfc0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+#bunchnum:focus, #lockpass:focus { outline: 3px solid var(--note); }
+#lockpass { width: 190px; font-size: 1.15rem; }
+#lockdlg { width: 280px; text-align: center; }
+#lockdlg .btns { justify-content: center; }
+#lockerr { color: var(--heart-deep); font-size: .85rem; margin-top: 8px; }
+#bunchdlg .btns { justify-content: center; }
+
+.undo:disabled { opacity: .45; cursor: default; text-decoration: none; }
 
 /* floating emoji on each click */
 .floater {
@@ -408,12 +450,31 @@ footer {
   <p id="sync">● connecting…</p>
 </footer>
 
+<a id="studio" href="https://fletchers.studio" target="_blank" rel="noopener">✦ Fletchers Studio</a>
 <button id="reset" title="Start over from zero" aria-label="Start over from zero">↺</button>
 <dialog id="resetdlg">
   <p><b>Start over from zero?</b><br><small>This clears all three counts — on every laptop.</small></p>
   <div class="btns">
-    <button id="resetno" autofocus>Cancel</button>
-    <button id="resetyes">Yes, start over</button>
+    <button id="resetno" class="dlg-no" autofocus>Cancel</button>
+    <button id="resetyes" class="dlg-yes">Yes, start over</button>
+  </div>
+</dialog>
+
+<dialog id="bunchdlg">
+  <p><b id="bunchtitle">Add a bunch</b><br><small>Type how many just came in.</small></p>
+  <input id="bunchnum" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="45" aria-label="How many to add">
+  <div class="btns">
+    <button id="bunchno" class="dlg-no">Cancel</button>
+    <button id="bunchyes" class="dlg-yes">Add them</button>
+  </div>
+</dialog>
+
+<dialog id="lockdlg">
+  <p><b>🔒 Team password</b><br><small>Ask your leader for it, then you're in.</small></p>
+  <input id="lockpass" type="password" autocomplete="current-password" aria-label="Team password">
+  <p id="lockerr" hidden></p>
+  <div class="btns">
+    <button id="lockgo" class="dlg-yes">Let me in</button>
   </div>
 </dialog>
 
@@ -535,32 +596,69 @@ function applyCounts(next) {
   if (!allDoneBefore && SECTIONS.every(x => counts[x.id] >= GOAL)) megaParty();
 }
 
+// per-laptop memory of this laptop's adds, per column — undo reverses the latest one
+const HISTKEY = STORE + '-history';
+let history = { hearts: [], bracelets: [], notes: [] };
+try { Object.assign(history, JSON.parse(localStorage.getItem(HISTKEY)) || {}); } catch {}
+
+function saveHistory() {
+  if (!demo) localStorage.setItem(HISTKEY, JSON.stringify(history));
+}
+
+function updateUndoLabels() {
+  for (const s of SECTIONS) {
+    const btn = document.querySelector(`.undo[data-id="${s.id}"]`);
+    const last = history[s.id][history[s.id].length - 1];
+    btn.textContent = last ? `undo my +${fmt(last)}` : 'undo';
+    btn.disabled = !last;
+  }
+}
+
 function addN(id, n) {
   if (n > 0) {
     const s = SECTIONS.find(x => x.id === id);
     const btn = document.querySelector(`.addbtn[data-id="${id}"]`);
     for (let i = 0; i < Math.min(n, 5); i++) floatEmoji(s.emoji, btn);
+    history[id].push(n);
+    if (history[id].length > 200) history[id].shift();
+    saveHistory();
+    updateUndoLabels();
   }
   applyCounts({ [id]: counts[id] + n });
   queueChange(id, n);
 }
 
+const bunchdlg = document.getElementById('bunchdlg');
+const bunchnum = document.getElementById('bunchnum');
+let bunchId = null;
+
 function addBunch(id) {
+  bunchId = id;
   const s = SECTIONS.find(x => x.id === id);
-  const raw = prompt(`How many ${s.name.toLowerCase()} just came in?`);
-  if (raw === null) return;
-  const n = parseInt(raw.trim(), 10);
-  if (!Number.isInteger(n) || n < 1 || n > 10000) {
-    alert('Type a whole number, like 25');
-    return;
-  }
-  addN(id, n);
+  document.getElementById('bunchtitle').textContent = `${s.emoji} Add a bunch of ${s.name.toLowerCase()}`;
+  bunchnum.value = '';
+  bunchdlg.showModal();
+  bunchnum.focus();
 }
 
+function submitBunch() {
+  if (bunchnum.value === '' || !bunchnum.checkValidity()) { bunchnum.reportValidity(); return; }
+  const n = parseInt(bunchnum.value, 10);
+  bunchdlg.close();
+  addN(bunchId, n);
+}
+
+document.getElementById('bunchno').addEventListener('click', () => bunchdlg.close());
+document.getElementById('bunchyes').addEventListener('click', submitBunch);
+bunchnum.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitBunch(); } });
+
 function undo(id) {
-  if (counts[id] <= 0) return;
-  applyCounts({ [id]: counts[id] - 1 });
-  queueChange(id, -1);
+  const last = history[id].pop();
+  if (!last) return;
+  saveHistory();
+  updateUndoLabels();
+  applyCounts({ [id]: counts[id] - last });
+  queueChange(id, -last);
 }
 
 // ---- live sync across laptops ----
@@ -573,13 +671,55 @@ function setSync(ok) {
     : '● offline — your taps are saved and will catch up';
 }
 
+// team password: checked by the server on every request, remembered per laptop
+const PASSKEY = STORE + '-pass';
+let pass = localStorage.getItem(PASSKEY) || '';
+const lockdlg = document.getElementById('lockdlg');
+const lockpass = document.getElementById('lockpass');
+const lockerr = document.getElementById('lockerr');
+lockdlg.addEventListener('cancel', e => e.preventDefault());
+
 async function api(path, body) {
   const res = await fetch(SYNC_URL + path, path === '/counts'
-    ? undefined
-    : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+    ? { headers: { 'x-pass': pass } }
+    : { method: 'POST', headers: { 'content-type': 'application/json', 'x-pass': pass }, body: JSON.stringify(body || {}) });
+  if (res.status === 401) {
+    if (!demo) localStorage.removeItem(PASSKEY);
+    if (!lockdlg.open) { lockdlg.showModal(); lockpass.focus(); }
+    syncEl.className = 'bad';
+    syncEl.textContent = '● enter the team password';
+    throw new Error('locked');
+  }
   if (!res.ok) throw new Error('sync ' + res.status);
   return res.json();
 }
+
+async function tryUnlock() {
+  const candidate = lockpass.value;
+  if (!candidate) return;
+  lockerr.hidden = true;
+  try {
+    const res = await fetch(SYNC_URL + '/counts', { headers: { 'x-pass': candidate } });
+    if (res.status === 401) {
+      lockerr.textContent = "That's not it — check with your leader.";
+      lockerr.hidden = false;
+      return;
+    }
+    if (!res.ok) throw 0;
+    pass = candidate;
+    if (!demo) localStorage.setItem(PASSKEY, pass);
+    lockpass.value = '';
+    lockdlg.close();
+    applyCounts(await res.json());
+    setSync(true);
+    flushPending();
+  } catch {
+    lockerr.textContent = 'No connection — try again in a moment.';
+    lockerr.hidden = false;
+  }
+}
+document.getElementById('lockgo').addEventListener('click', tryUnlock);
+lockpass.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); } });
 
 // taps queue locally and flush in order, so a wifi blip never loses a count
 function queueChange(id, n) {
@@ -601,7 +741,7 @@ async function flushPending() {
       if (!pending.length) applyCounts(server);
     }
     setSync(true);
-  } catch { setSync(false); }
+  } catch (e) { if (e.message !== 'locked') setSync(false); }
   flushing = false;
 }
 
@@ -609,7 +749,7 @@ if (SYNC_URL) {
   const poll = async () => {
     if (pending.length) return flushPending();
     try { applyCounts(await api('/counts')); setSync(true); }
-    catch { setSync(false); }
+    catch (e) { if (e.message !== 'locked') setSync(false); }
   };
   poll();
   setInterval(poll, 3000);
@@ -629,7 +769,7 @@ document.addEventListener('click', e => {
 const resetdlg = document.getElementById('resetdlg');
 
 document.addEventListener('keydown', e => {
-  if (e.repeat || resetdlg.open) return;
+  if (e.repeat || resetdlg.open || bunchdlg.open || lockdlg.open) return;
   const s = SECTIONS.find(x => x.key === e.key);
   if (s) { addN(s.id, 1); }
 });
@@ -738,6 +878,7 @@ function megaParty() {
 
 // initial paint
 SECTIONS.forEach(s => render(s.id, false));
+updateUndoLabels();
 </script>
 </body>
 </html>
