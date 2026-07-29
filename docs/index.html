@@ -432,7 +432,7 @@ dialog .btns button {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 80;
+  z-index: 95; /* above the mega banner so the show plays over it */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -857,30 +857,86 @@ function rain(colors, count) {
   if (!rafId) rafId = requestAnimationFrame(tick);
 }
 
+// fireworks: rockets climb from the bottom, then burst into radial sparks
+function fireworks(colors, rockets, big) {
+  if (reducedMotion) return;
+  for (let i = 0; i < rockets; i++) {
+    pieces.push({
+      kind: 'rocket',
+      x: canvas.width * (0.12 + Math.random() * 0.76),
+      y: canvas.height + 10,
+      vx: (Math.random() - .5) * 1.6,
+      vy: -(8 + Math.random() * 3.5) * (big ? 1.1 : 1),
+      targetY: canvas.height * (0.14 + Math.random() * 0.36),
+      delay: i * 10 + Math.random() * 20,
+      color: colors[i % colors.length],
+      life: 300, big,
+    });
+  }
+  if (!rafId) rafId = requestAnimationFrame(tick);
+}
+
+function explode(p) {
+  const count = p.big ? 90 : 55;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + Math.random() * .12;
+    const v = (p.big ? 7.5 : 5.5) * (0.35 + Math.random() * 0.65);
+    pieces.push({
+      kind: 'spark',
+      x: p.x, y: p.y,
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      color: Math.random() < .25 ? '#ffffff' : p.color,
+      life: 55 + Math.random() * 35,
+      w: p.big ? 3.4 : 2.6,
+    });
+  }
+}
+
 function tick() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  pieces = pieces.filter(p => p.life > 0 && p.y < canvas.height + 30);
+  pieces = pieces.filter(p => !p.dead && p.life > 0 && p.y < canvas.height + 30);
   for (const p of pieces) {
-    p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.rot += p.vr; p.life--;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rot);
-    ctx.globalAlpha = Math.min(1, p.life / 40);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-    ctx.restore();
+    if (p.delay > 0) { p.delay--; continue; }
+    if (p.kind === 'rocket') {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life--;
+      if (p.y <= p.targetY || p.vy >= -1) { p.dead = true; explode(p); continue; }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 1.5, p.y, 3, 11);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(p.x - 1, p.y, 2, 4);
+    } else if (p.kind === 'spark') {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.055; p.vx *= .985; p.vy *= .985; p.life--;
+      ctx.globalAlpha = Math.min(1, p.life / 30);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.w, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.rot += p.vr; p.life--;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.min(1, p.life / 40);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
   }
+  ctx.globalAlpha = 1;
   rafId = pieces.length ? requestAnimationFrame(tick) : null;
   if (!rafId) ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
 function goalParty(section) {
-  rain([section.c, section.cd, '#ffffff'], 250);
+  rain([section.c, section.cd, '#ffffff'], 180);
+  fireworks([section.c, section.cd, '#ffd166', '#ffffff'], 6, false);
 }
 
 function megaParty() {
   document.getElementById('megabanner').classList.add('show');
-  rain(SECTIONS.flatMap(s => [s.c, s.cd]).concat('#ffffff'), 500);
+  rain(SECTIONS.flatMap(s => [s.c, s.cd]).concat('#ffffff'), 400);
+  fireworks(SECTIONS.flatMap(s => [s.c, s.cd]).concat('#ffffff', '#ffd166'), 16, true);
 }
 
 // initial paint
