@@ -176,32 +176,32 @@ main {
 /* charm string: one charm lights up per 100 made */
 .charms {
   display: flex;
-  justify-content: center;
-  gap: 3px;
+  justify-content: space-between;
+  gap: 2px;
   margin-bottom: 18px;
   position: relative;
-  padding: 4px 0;
+  padding: 4px 2px;
   container-type: inline-size;
 }
 .charms::before {
   content: '';
   position: absolute;
-  left: 4%; right: 4%; top: 50%;
+  left: 4px; right: 4px; top: 50%;
   border-top: 2px dashed #d8cfc0;
   z-index: 0;
 }
-/* charm size derives from the card's real width (12 charms + 11 gaps),
-   capped at 26px — they can never squash together or hide the string */
+/* charm size derives from the card's real width, capped small enough that
+   space-between always leaves visible string between the beads */
 .charm {
   flex: 0 0 auto;
-  width: min(26px, calc((100cqw - 33px) / 12));
+  width: min(24px, calc(100cqw / 12 - 4px));
   aspect-ratio: 1;
   border-radius: 50%;
   background: #eee7da;
   z-index: 1;
   display: grid;
   place-items: center;
-  font-size: min(15px, calc((100cqw - 33px) / 21));
+  font-size: min(14px, calc((100cqw / 12 - 4px) * .58));
   color: transparent;
   transition: background .3s;
 }
