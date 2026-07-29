@@ -1,0 +1,27 @@
+# Kindness Counter ✨
+
+A big, fun progress tracker for a youth service project: **1,200 origami hearts, 1,200
+friendship bracelets, and 1,200 notes of affirmation**.
+
+**Use it here:** https://cjfletcher.github.io/kindness-counter/
+(or download `index.html` and double-click it — everything is in the one file and it
+works fully offline)
+
+## How it works
+
+- Tap a big **+1** button, or press **1** (hearts), **2** (bracelets), **3** (notes) on
+  the keyboard.
+- **Hardware buttons:** most USB "big red button" style devices act as a keyboard and
+  send a keystroke. Program each button to send `1`, `2` or `3` and they'll just work.
+- One **charm** lights up on the string for every 100 made. Every 100 also fires
+  confetti. Hitting 1,200 throws a full confetti party; all three at 1,200 fills the
+  screen.
+- **undo** takes one away if someone taps twice.
+- Counts save automatically in the browser (localStorage), so closing the laptop
+  doesn't lose progress. **Use the same browser on the same laptop each session.**
+- *start over from zero* at the bottom resets everything (asks first).
+
+## Preview mode
+
+Open [`#demo`](https://cjfletcher.github.io/kindness-counter/#demo) to see what a
+mid-project day looks like with fake numbers — nothing gets saved in demo mode.
