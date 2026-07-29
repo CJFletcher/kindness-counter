@@ -1,4 +1,4 @@
-# Kindness Counter ✨
+# Bags of Blessings Counter ✨
 
 A big, fun progress tracker for a youth service project: **1,200 origami hearts, 1,200
 friendship bracelets, and 1,200 notes of affirmation**.
@@ -16,6 +16,8 @@ works fully offline)
 - One **charm** lights up on the string for every 100 made. Every 100 also fires
   confetti. Hitting 1,200 throws a full confetti party; all three at 1,200 fills the
   screen.
+- **＋ add a bunch** lets you type a number to add a whole batch at once (e.g. a bag
+  of 45 bracelets gets dropped off).
 - **undo** takes one away if someone taps twice.
 - Counts save automatically in the browser (localStorage), so closing the laptop
   doesn't lose progress. **Use the same browser on the same laptop each session.**

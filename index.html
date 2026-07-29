@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kindness Counter</title>
+<title>Bags of Blessings Counter</title>
 <style>
 @font-face {
   font-family: 'Fredoka';
@@ -236,10 +236,26 @@ main {
   display: block;
 }
 
+.many {
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  margin-top: 12px;
+  padding: 7px 16px;
+  border: 2px solid var(--c);
+  border-radius: 999px;
+  background: none;
+  color: var(--cd);
+  cursor: pointer;
+}
+.many:hover { background: var(--c); color: #fff; }
+.many:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
 .undo {
   font: inherit;
   font-size: .85rem;
   margin-top: 12px;
+  margin-left: 14px;
   background: none;
   border: none;
   color: #9a8fae;
@@ -336,7 +352,7 @@ footer .reset {
 <body>
 
 <header>
-  <h1><span class="spark">✨</span> Kindness Counter <span class="spark" style="animation-delay:-1.2s">✨</span></h1>
+  <h1><span class="spark">✨</span> Bags of Blessings Counter <span class="spark" style="animation-delay:-1.2s">✨</span></h1>
   <p class="grand"><b id="grandcount">0</b> of 3,600 kind things made</p>
   <div class="grand-bar"><i id="grandbar"></i></div>
 </header>
@@ -394,7 +410,7 @@ for (const s of SECTIONS) {
     <button class="addbtn" data-id="${s.id}" aria-label="Add one ${s.name}">
       ${s.emoji} +1 <span class="key">press ${s.key}</span>
     </button>
-    <button class="undo" data-id="${s.id}">undo (took one away)</button>
+    <button class="many" data-id="${s.id}" aria-label="Add a number of ${s.name} you type in">＋ add a bunch</button><button class="undo" data-id="${s.id}">undo</button>
   `;
   main.appendChild(card);
   const charms = card.querySelector('.charms');
@@ -440,16 +456,30 @@ function render(id, animate) {
 function save() { if (!demo) localStorage.setItem(STORE, JSON.stringify(counts)); }
 
 // ---- actions ----
-function add(id) {
+function addN(id, n) {
   const prev = counts[id];
-  counts[id]++;
+  const allDoneBefore = SECTIONS.every(x => counts[x.id] >= GOAL);
+  counts[id] += n;
   save();
   const s = render(id, true);
   const btn = document.querySelector(`.addbtn[data-id="${id}"]`);
-  floatEmoji(s.emoji, btn);
-  if (counts[id] % 100 === 0) burst(s, counts[id] >= GOAL ? 220 : 90);
+  for (let i = 0; i < Math.min(n, 5); i++) floatEmoji(s.emoji, btn);
+  const hundredsCrossed = Math.floor(counts[id] / 100) - Math.floor(prev / 100);
+  if (hundredsCrossed > 0) burst(s, counts[id] >= GOAL ? 220 : 90 + 30 * (hundredsCrossed - 1));
   if (prev < GOAL && counts[id] >= GOAL) goalParty(s);
-  if (SECTIONS.every(x => counts[x.id] >= GOAL) && prev === GOAL - 1) megaParty();
+  if (!allDoneBefore && SECTIONS.every(x => counts[x.id] >= GOAL)) megaParty();
+}
+
+function addBunch(id) {
+  const s = SECTIONS.find(x => x.id === id);
+  const raw = prompt(`How many ${s.name.toLowerCase()} just came in?`);
+  if (raw === null) return;
+  const n = parseInt(raw.trim(), 10);
+  if (!Number.isInteger(n) || n < 1 || n > 10000) {
+    alert('Type a whole number, like 25');
+    return;
+  }
+  addN(id, n);
 }
 
 function undo(id) {
@@ -462,13 +492,16 @@ function undo(id) {
 document.addEventListener('click', e => {
   const btn = e.target.closest('button[data-id]');
   if (!btn) return;
-  (btn.classList.contains('undo') ? undo : add)(btn.dataset.id);
+  const id = btn.dataset.id;
+  if (btn.classList.contains('undo')) undo(id);
+  else if (btn.classList.contains('many')) addBunch(id);
+  else addN(id, 1);
 });
 
 document.addEventListener('keydown', e => {
   if (e.repeat) return;
   const s = SECTIONS.find(x => x.key === e.key);
-  if (s) { add(s.id); }
+  if (s) { addN(s.id, 1); }
 });
 
 document.getElementById('reset').addEventListener('click', () => {
