@@ -510,8 +510,12 @@ addEventListener('hashchange', () => location.reload());
 const demo = location.hash === '#demo';
 if (demo) counts = { hearts: 437, bracelets: 1200, notes: 862 };
 
-// live sync: every laptop talks to one shared counter (Cloudflare Worker)
-const SYNC_URL = demo ? '' : 'https://blessings-sync.c-j-fletcher-business.workers.dev';
+// live sync: every laptop talks to one shared counter (Cloudflare Worker).
+// Point at the custom domain, not the workers.dev name: the worker serves this very
+// page on it, so it's same-origin here, and the account's workers.dev subdomain isn't
+// what the old URL guessed (it's fletchers-studio), so that hostname never resolved.
+// The github.io backup link still works from here — the worker sends CORS "*".
+const SYNC_URL = demo ? '' : 'https://blessings.fletchers.studio';
 const PENDKEY = STORE + '-pending';
 let pending = [];
 try { pending = JSON.parse(localStorage.getItem(PENDKEY)) || []; } catch {}
